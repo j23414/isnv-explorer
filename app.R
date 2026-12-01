@@ -4,135 +4,41 @@ library(readr)
 library(ggplot2)
 library(plotly)
 library(DT)
+library(bslib)
 
-# ============================================================
-# DATA PROCESSING
-# ============================================================
-
-CHROM_GENE_ORDER <- c("PB2", "PB1", "PA", "HA", "MP", "NA", "NP", "NS")
-
-DATASETS <- list(
-  "Malin (100 threshhold)" = list(
-    snpfile = "data/malin/sample_variants_results_100000_0100.tsv",
-    depthfile1 = "data/malin/combined_depth.tsv",
-    depthfile2 = "data/malin/combined_depth2.tsv"
-  ),
-  "Malin (1000 threshhold)" = list(
-    snpfile = "data/malin/sample_variants_results_100000_1000.tsv",
-    depthfile1 = "data/malin/combined_depth.tsv",
-    depthfile2 = "data/malin/combined_depth2.tsv"
-  ),
-  "McCrone Known SNVs" = list(
-    snpfile = "data/mccrone2016/mccrone2016-variants.tsv",
-    depthfile1 = "data/mccrone2016/mccrone2016-results-depth.tsv",
-    depthfile2 = "data/mccrone2016/mccrone2016-results-depth.tsv"
-  ),
-  "McCrone Household Study" = list(
-    snpfile = "data/mccrone/processed_variants.tsv",
-    depthfile1 = "data/mccrone/results-depth.tsv",
-    depthfile2 = "data/mccrone/results-depth.tsv"
-  )
-)
-
-mindepth=100
-
-# ============================================================
-# Reusable plotting functions
-# ============================================================
-
-#' Plot variants and sequencing depth for a sample
-#'
-#' Creates a ggplot showing total sequencing depth, filtered sequencing
-#' depth, and minor variants across one or more genome segments.
-#'
-#' @param samplename Character string containing the sample name.
-#' @param depth_total Data frame containing sequencing depth before filtering.
-#'   Must contain `POS` and `Depth` columns.
-#' @param depth_filtered Data frame containing sequencing depth after filtering
-#'   (e.g., primer trimming, duplicate removal, and base-quality filtering).
-#'   Must contain `POS` and `Depth` columns.
-#' @param sample_variants Data frame containing major and minor variants for the sample.
-#'   Must contain the columns `POS`, `minor_percentage`, `IsSynonymous`,
-#'   `mutation`, `Gene`, `minorCodon`, and `minorAminoAcid`.
-#' @param mindepth Minimum depth threshold to display as a horizontal line.
-#'
-#' @return A ggplot object showing sequencing depth and minor variants. Can be passed to ggplotly
-#'
-#' @examples
-#' plot_variants_and_depth(
-#'   samplename = "sample_001",
-#'   depth_total = depth_total,
-#'   depth_filtered = depth_filtered,
-#'   sample_variants = sample_variants, # for sample_001
-#'   mindepth = 1000
-#' )
-
-plot_variants_and_depth <- function(samplename, depth_total, depth_filtered, sample_variants, mindepth = 1000){
-  labels <- setNames(depth_total$CHROM, depth_total$CHROM_GENE)
-  p <- ggplot() +
-    # Depth
-    geom_line(data = depth_filtered,
-              aes(x = POS, y = Depth),
-              color = "#D5DDE0") +
-    geom_line(data = depth_total,
-              aes(x = POS, y = Depth),
-              color = "#71838C") +
-    # iSNVs
-    geom_point(
-      data = sample_variants,
-      aes(
-        x = POS,
-        # Put iSNVs in the lower portion of the depth plot
-        y = (
-          max(log10(depth_total$Depth), na.rm = TRUE) / 4 +
-            minor_percentage *
-            max(log10(depth_total$Depth), na.rm = TRUE) / 2
-        )^8,
-        color = IsSynonymous,
-        text = paste0(
-          "CHROM: ", CHROM,
-          "<br>Position: ", POS,
-          "<br>Mutation: ", mutation,
-          "<br>Frequency: ", scales::percent(minor_percentage),
-          "<br>Gene: ", Gene,
-          "<br>Codon Position: ", CodonPosition,
-          "<br>Codon: ", minorCodon,
-          "<br>Amino acid: ", minorAminoAcid
-        )
-      ),
-      size = 2
-    ) +
-    facet_wrap(~ CHROM_GENE, scales = "free", ncol = 2, labeller = labeller(CHROM_GENE = labels)) +
-    geom_hline(yintercept = mindepth,
-               linetype = "dashed",
-               color = "red") +
-    scale_y_log10() +
-    labs(
-      title = paste("Sample:", samplename),
-      x = "Position",
-      y = "Depth",
-      color = "Mutation type"
-    ) +
-    theme_bw()
-
-  p
-}
+source("R/plots/plot_depth_by_sample.R")
 
 # ============================================================
 # UI
 # ============================================================
 
 ui <- fluidPage(
+  title="iSNV Explorer",
   titlePanel("iSNV Explorer"),
+  #includeMarkdown("intro.md"),
+  p("Explore intrahost single nucleotide variants across samples. Use the tabs below to visualize sequencing depth, genome-wide variation, and codon usage."),
+  p("Host Microbe Interaction Dept. at St Jude Children's Research Hospital."),
+  selectInput(
+    inputId = "dataset",
+    label = "Select iSNV Dataset:",
+    choices = names(DATASETS),
+    selected = "Malin (100 threshhold)"
+  ),
+
+  navset_tab(
+    selected="iSNVs",
+    nav_panel(
+      "Data",
+      downloadButton("download_variants", "Download TSV"),
+      DTOutput("variant_table")
+    ),
+    nav_panel("Depth", "Depth plot here"),
+    nav_panel("iSNVs",
+
   sidebarLayout(
     sidebarPanel(
       width = 3,
-      selectInput(
-        inputId = "dataset",
-        label = "Select Dataset:",
-        choices = names(DATASETS),
-        selected = "Malin (100 threshhold)"
-      ),
+
       selectInput(
         "sample",
         "Sample",
@@ -167,17 +73,14 @@ ui <- fluidPage(
 
     mainPanel(
       width=9,
-      #h3(paste0("iSNV for dataset:", something)),
       plotlyOutput(
         "genome_plot",
         width = "100%",
         height = "calc(100vh - 180px)"
-        ) #, height = "800px"),
-      #h3("Mutational spectrum"),
-      #plotlyOutput("spectrum_plot", height = "410px"),
-      #h3("Variants"),
-      #DTOutput("variant_table")
+        )
     )
+  )),
+  nav_panel("Codons", plotlyOutput("spectrum_plot", height = "410px"))
   ))
 
 
@@ -333,7 +236,7 @@ server <- function(input, output, session) {
         geom_point(size = 1) +
         facet_wrap(~ CHROM_GENE, ncol = 1, scale="free_x") +
         theme_bw() +
-        labs(x = "Genomic position", y = "iSNV frequency", color = "Mutation type")
+        labs(x = "Genomic position", y = "iSNV frequency", color = "Mutation type", title="iSNV along genome")
 
       return(ggplotly(p, tooltip = "text", width=800, height=800))
     }
@@ -365,7 +268,8 @@ server <- function(input, output, session) {
     )
 
     ggplotly(p, tooltip = "text", width=800, height=600)
-  })
+  }
+  )
 
   # ----------------------------------------------------------
   # MUTATIONAL SPECTRUM
@@ -421,7 +325,28 @@ server <- function(input, output, session) {
       ) %>%
       arrange(CHROM, POS)
   })
+
+  output$download_variants <- downloadHandler(
+
+    filename = function() {
+      paste0("iSNV_variants_", Sys.Date(), ".tsv")
+    },
+
+    content = function(file) {
+      write.table(
+        sample_data(),
+        file,
+        sep = "\t",
+        quote = FALSE,
+        row.names = FALSE
+      )
+    },
+
+    contentType = "text/tab-separated-values"
+  )
 }
+
+
 
 # ============================================================
 # RUN APP
