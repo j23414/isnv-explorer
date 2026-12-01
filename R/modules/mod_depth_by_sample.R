@@ -1,28 +1,49 @@
+#' UI for plotting iSNV and depth along the genome
+#'
+#' Plot iSNV along the genome where height = percentage
+#'
+#' @param id Character string containing ID
+#'
+#' @return A depth_plot object
+#'
+#' @examples
+#' mod_depth_by_sample_ui('depth')
+mod_depth_by_sample_ui <- function(id) {
 
-# R/modules/mod_genome.R
-
-mod_genome_ui <- function(id) {
   ns <- NS(id)
 
   tagList(
-    plotlyOutput(
-      ns("genome_plot"),
-      width = "100%",
-      height = "calc(100vh - 180px)"
-    )
+    plotlyOutput(ns("depth_plot"))
   )
+
 }
 
-
-mod_genome_server <- function(id, sample_data, single_sample) {
+#' Server for plotting iSNV and depth along the genome
+#'
+#' Plot iSNV along the genome where height = percentage
+#'
+#' @param id Character string of id.
+#' @param selected_dataset
+#' @param sample_data
+#' @param single_sample
+#' @param mindepth Minimum depth threshold to display as a horizontal line.
+#'
+#' @return A ggplot object showing sequencing depth and minor variants. Can be passed to ggplotly
+#'
+#' @examples
+#' mod_depth_by_sample_server(...)
+mod_depth_by_sample_server <- function(
+    id,
+    selected_dataset,
+    sample_data,
+    single_sample,
+    mindepth
+) {
 
   moduleServer(id, function(input, output, session) {
 
-    output$genome_plot <- renderPlotly({
-
+    output$depth_plot <- renderPlotly({
       variants <- sample_data()
-
-      # Your existing genome plotting code goes here
 
       if (is.null(single_sample())) {
 
@@ -80,4 +101,5 @@ mod_genome_server <- function(id, sample_data, single_sample) {
       ggplotly(p, tooltip = "text", width=800, height=600)
     })
   })
+
 }

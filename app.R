@@ -7,13 +7,13 @@ library(DT)
 library(bslib)
 
 source("R/plots/plot_depth_by_sample.R")
+source("R/modules/mod_depth_by_sample.R")
 
 # ============================================================
 # UI
 # ============================================================
 
 ui <- fluidPage(
-  title="iSNV Explorer",
   titlePanel("iSNV Explorer"),
   #includeMarkdown("intro.md"),
   p("Explore intrahost single nucleotide variants across samples. Use the tabs below to visualize sequencing depth, genome-wide variation, and codon usage."),
@@ -59,7 +59,7 @@ ui <- fluidPage(
         "Mutation type",
         choices = c("Synonymous", "Non-Synonymous", "Intergenic"),
         selected = c("Synonymous", "Non-Synonymous", "Intergenic")
-      )#,
+      )
 
       # sliderInput(
       #   "min_freq",
@@ -73,11 +73,7 @@ ui <- fluidPage(
 
     mainPanel(
       width=9,
-      plotlyOutput(
-        "genome_plot",
-        width = "100%",
-        height = "calc(100vh - 180px)"
-        )
+      mod_depth_by_sample_ui("depth")
     )
   )),
   nav_panel("Codons", plotlyOutput("spectrum_plot", height = "410px"))
@@ -141,7 +137,7 @@ server <- function(input, output, session) {
 
     if (!"All" %in% c(input$segment)) {
       x <- x %>%
-        filter(CHROM_GENE == input$segment)
+        filter(CHROM_GENE %in% input$segment)
     }
 
     x
@@ -163,71 +159,14 @@ server <- function(input, output, session) {
 
 
   # ----------------------------------------------------------
-  # GENOME PLOT
+  # iSNV PLOTTED ALONG GENOME
   # ----------------------------------------------------------
-
-  output$genome_plot <- renderPlotly({
-    variants <- sample_data()
-
-    # ----------------------------------------------------------
-    # MULTIPLE SAMPLES
-    # ----------------------------------------------------------
-
-    if (is.null(single_sample())) {
-      p <- variants %>%
-        ggplot(aes(
-          x = POS,
-          y = minor_percentage,
-          color = IsSynonymous,
-          text = paste0(
-            "Sample: ", Sample,
-            "<br>CHROM: ", CHROM,
-            "<br>Position: ", POS,
-            "<br>Mutation: ", mutation,
-            "<br>Frequency: ",
-            scales::percent(minor_percentage),
-            "<br>Gene: ", Gene,
-            "<br>Codon Position: ", CodonPosition,
-            "<br>Codon: ", minorCodon,
-            "<br>Amino acid: ", minorAminoAcid
-          )
-        )) +
-        geom_point(size = 1) +
-        facet_wrap(~ CHROM_GENE, ncol = 1, scale="free_x") +
-        theme_bw() +
-        labs(x = "Genomic position", y = "iSNV frequency", color = "Mutation type", title="iSNV along genome")
-
-      return(ggplotly(p, tooltip = "text", width=800, height=800))
-    }
-
-
-    # ----------------------------------------------------------
-    # SINGLE SAMPLE
-    # ----------------------------------------------------------
-
-    sample_name <- single_sample()
-    dataset <- selected_dataset()
-
-    sample_depth <- dataset$depth_data %>%
-      filter(Sample == sample_name)
-
-    filtered_sample_depth <- dataset$filtered_depth_data %>%
-      filter(Sample == sample_name)
-
-    # Use only variants from this sample
-    sample_variants <- variants %>%
-      filter(Sample == sample_name)
-
-    p <- plot_variants_and_depth(
-      sample_name,
-      sample_depth,
-      filtered_sample_depth,
-      sample_variants,
-      mindepth = mindepth
-    )
-
-    ggplotly(p, tooltip = "text", width=800, height=600)
-  }
+  mod_depth_by_sample_server(
+    "depth",
+    selected_dataset,
+    sample_data,
+    single_sample,
+    mindepth
   )
 
   # ----------------------------------------------------------
@@ -304,8 +243,6 @@ server <- function(input, output, session) {
     contentType = "text/tab-separated-values"
   )
 }
-
-
 
 # ============================================================
 # RUN APP
