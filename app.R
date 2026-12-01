@@ -93,46 +93,8 @@ server <- function(input, output, session) {
   # LOAD DATA
   # ----------------------------------------------------------
   selected_dataset <- reactive({
-
     config <- DATASETS[[input$dataset]]
-
-    # Load SNP data
-    snp_data <- read_delim(config$snpfile, delim = "\t", na = character()) %>%
-      mutate(
-        CHROM_GENE = factor(CHROM_GENE,levels = CHROM_GENE_ORDER)
-      ) %>%
-      filter(minor_percentage <= 0.5)
-
-    # Load total depth
-    depth_data <- read_delim(config$depthfile1, delim = "\t", na = character()) %>%
-      mutate(
-        CHROM_GENE = factor(
-          gsub(".*\\|", "", CHROM),
-          levels = CHROM_GENE_ORDER
-        ),
-        Depth = case_when(Depth < 1 ~ 1, TRUE ~ Depth)
-      )
-
-    # Load filtered depth
-    filtered_depth_data <- read_delim(
-      config$depthfile2,
-      delim = "\t",
-      na = character()
-    ) %>%
-      mutate(
-        CHROM_GENE = factor(
-          gsub(".*\\|", "", CHROM),
-          levels = CHROM_GENE_ORDER
-        ),
-        Depth = case_when(Depth < 1 ~ 1, TRUE ~ Depth)
-      )
-
-    list(
-      snp_data = snp_data,
-      depth_data = depth_data,
-      filtered_depth_data = filtered_depth_data
-    )
-
+    load_dataset(config)
   })
 
   observeEvent(selected_dataset(), {
@@ -145,9 +107,6 @@ server <- function(input, output, session) {
       choices = c("All", sort(unique(snp_data$Sample))),
       selected = "All"
     )
-
-
-
   }, ignoreInit = FALSE)
   # ----------------------------------------------------------
   # FILTER DATA
