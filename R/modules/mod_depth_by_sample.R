@@ -36,8 +36,7 @@ mod_depth_by_sample_server <- function(
     id,
     selected_dataset,
     sample_data,
-    single_sample,
-    mindepth
+    single_sample
 ) {
 
   moduleServer(id, function(input, output, session) {
@@ -95,7 +94,7 @@ mod_depth_by_sample_server <- function(
         sample_depth,
         filtered_sample_depth,
         sample_variants,
-        mindepth = mindepth
+        mindepth = dataset$mindepth
       )
 
       ggplotly(p, tooltip = "text", width=800, height=600)

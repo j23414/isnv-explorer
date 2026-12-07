@@ -167,8 +167,7 @@ server <- function(input, output, session) {
     "depth",
     selected_dataset,
     sample_data,
-    single_sample,
-    mindepth
+    single_sample
   )
 
   mod_depth_boxplot_server(
