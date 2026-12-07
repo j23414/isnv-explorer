@@ -51,6 +51,7 @@ load_dataset <- function(config) {
   list(
     snp_data = snp_data,
     depth_data = depth_data,
-    filtered_depth_data = filtered_depth_data
+    filtered_depth_data = filtered_depth_data,
+    mindepth=config$mindepth
   )
 }

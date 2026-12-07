@@ -8,6 +8,8 @@ library(bslib)
 
 source("R/plots/plot_depth_by_sample.R")
 source("R/modules/mod_depth_by_sample.R")
+source("R/plots/plot_depth_boxplot.R")
+source("R/modules/mod_depth_boxplot.R")
 
 # ============================================================
 # UI
@@ -32,7 +34,7 @@ ui <- fluidPage(
       downloadButton("download_variants", "Download TSV"),
       DTOutput("variant_table")
     ),
-    nav_panel("Depth", "Depth plot here"),
+    nav_panel("Depth", mod_depth_boxplot_ui("depth_boxplot")),
     nav_panel("iSNVs",
 
   sidebarLayout(
@@ -167,6 +169,11 @@ server <- function(input, output, session) {
     sample_data,
     single_sample,
     mindepth
+  )
+
+  mod_depth_boxplot_server(
+    "depth_boxplot",
+    selected_dataset
   )
 
   # ----------------------------------------------------------
