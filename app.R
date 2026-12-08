@@ -5,11 +5,14 @@ library(ggplot2)
 library(plotly)
 library(DT)
 library(bslib)
+library(tidyr)
+library(tibble)
 
 source("R/plots/plot_depth_by_sample.R")
 source("R/modules/mod_depth_by_sample.R")
 source("R/plots/plot_depth_boxplot.R")
 source("R/modules/mod_depth_boxplot.R")
+source("R/modules/mod_heatmap.R")
 
 # ============================================================
 # UI
@@ -78,6 +81,7 @@ ui <- fluidPage(
       mod_depth_by_sample_ui("depth")
     )
   )),
+  nav_panel("Heatmap", mod_heatmap_ui("heatmap_plot")),
   nav_panel("Codons", plotlyOutput("spectrum_plot", height = "410px"))
   ))
 
@@ -172,6 +176,11 @@ server <- function(input, output, session) {
 
   mod_depth_boxplot_server(
     "depth_boxplot",
+    selected_dataset
+  )
+
+  mod_heatmap_server(
+    "heatmap_plot",
     selected_dataset
   )
 
