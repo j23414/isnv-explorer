@@ -11,13 +11,17 @@ DATASETS <- list(
     depthfile1 = "data/malin/combined_depth.tsv",
     depthfile2 = "data/malin/combined_depth2.tsv",
     documentation = "57 influenza samples",
-    mindepth = 100
+    mindepth = 100,
+    metadata = "data/malin/metadata.tsv",
+    annotations = "age,onset"
   ),
   "Malin (1000 threshhold)" = list(
     snpfile = "data/malin/sample_variants_results_100000_1000.tsv",
     depthfile1 = "data/malin/combined_depth.tsv",
     depthfile2 = "data/malin/combined_depth2.tsv",
-    mindepth = 1000
+    mindepth = 1000,
+    metadata = "data/malin/metadata.tsv",
+    annotations = "age,onset"
   ),
   "McCrone 2016 Known SNVs" = list(
     snpfile = "data/mccrone2016/mccrone2016-variants.tsv",
