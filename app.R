@@ -7,6 +7,11 @@ library(DT)
 library(tidyr)
 library(tibble)
 
+# ============================================================
+# Modularize code and roughly organize them into two camps:
+#   1) plot_* = Plotting code, geared toward generating static plots for pdf reports
+#   2) mod_* = Calls static plots but appends interactive features for plotly
+# ============================================================
 source("R/plots/plot_depth_by_sample.R")
 source("R/modules/mod_depth_by_sample.R")
 source("R/plots/plot_depth_boxplot.R")
@@ -14,10 +19,14 @@ source("R/modules/mod_depth_boxplot.R")
 source("R/modules/mod_heatmap.R")
 
 # ============================================================
-# UI
+# User Interface
+# Broadly organized into
+#   1) Shared title card describing app and where the user can select a particular iSNV dataset
+#   2) Bunch of tabs with dataset, subplots, and results to navigate from left to right
 # ============================================================
 
 ui <- shiny::fluidPage(
+  # Shared description and allow the user to select a particular iSNV dataset
   shiny::titlePanel("iSNV Explorer"),
   #shiny::includeMarkdown("intro.md"),
   shiny::p("Explore intrahost single nucleotide variants across samples. Use the tabs below to visualize sequencing depth, genome-wide variation, and codon usage."),
@@ -29,14 +38,19 @@ ui <- shiny::fluidPage(
     selected = "Malin (100 threshhold)"
   ),
 
+  # Tab panels where we expect the user to navigate from left to right to interactively explore the dataset
   bslib::navset_tab(
     selected="iSNVs",
+
+    # 1) Data -> download, explore, sort, ...
     bslib::nav_panel(
       "Data",
       shiny::downloadButton("download_variants", "Download TSV"),
       DT::DTOutput("variant_table")
     ),
+    # 2) Depth -> drop samples with insufficient depth and coverage from subsequent plots
     bslib::nav_panel("Depth", mod_depth_boxplot_ui("depth_boxplot")),
+    # 3) iSNVs -> iSNV plotted along the genome and by sample, allow user to pick minimum frequency threshold to count as a SNV for subsequent plots
     bslib::nav_panel("iSNVs",
 
   shiny::sidebarLayout(
@@ -58,21 +72,9 @@ ui <- shiny::fluidPage(
         multiple = TRUE
       ),
 
-      shiny::checkboxGroupInput(
-        "mutation_type",
-        "Mutation type",
-        choices = c("Synonymous", "Non-Synonymous", "Intergenic"),
-        selected = c("Synonymous", "Non-Synonymous", "Intergenic")
-      ),
+      shiny::checkboxGroupInput("mutation_type","Mutation type",choices = c("Synonymous", "Non-Synonymous", "Intergenic"),selected = c("Synonymous", "Non-Synonymous", "Intergenic")),
 
-      shiny::sliderInput(
-        "min_freq",
-        "Minimum iSNV frequency",
-        min = 0,
-        max = 0.5,
-        value = 0,
-        step = 0.01
-      )
+      shiny::sliderInput("min_freq","Minimum iSNV frequency",min = 0,max = 0.5,value = 0,step = 0.01)
     ),
 
     shiny::mainPanel(
@@ -82,9 +84,9 @@ ui <- shiny::fluidPage(
   )),
   bslib::nav_panel("Heatmap", mod_heatmap_ui("heatmap_plot")),
   bslib::nav_panel("Codons", plotly::plotlyOutput("spectrum_plot", height = "410px"))
+  # Shared iSNV -> Table of iSNV sorted by most shared to least shared
   #bslib::nav_panel("Shared iSNVs", mod_shared_ui("shared_plot"))
   ))
-
 
 # ============================================================
 # SERVER
