@@ -4,7 +4,6 @@ library(readr)
 library(ggplot2)
 library(plotly)
 library(DT)
-library(bslib)
 library(tidyr)
 library(tibble)
 
@@ -18,40 +17,40 @@ source("R/modules/mod_heatmap.R")
 # UI
 # ============================================================
 
-ui <- fluidPage(
-  titlePanel("iSNV Explorer"),
-  #includeMarkdown("intro.md"),
-  p("Explore intrahost single nucleotide variants across samples. Use the tabs below to visualize sequencing depth, genome-wide variation, and codon usage."),
-  p("Host Microbe Interaction Dept. at St Jude Children's Research Hospital."),
-  selectInput(
+ui <- shiny::fluidPage(
+  shiny::titlePanel("iSNV Explorer"),
+  #shiny::includeMarkdown("intro.md"),
+  shiny::p("Explore intrahost single nucleotide variants across samples. Use the tabs below to visualize sequencing depth, genome-wide variation, and codon usage."),
+  shiny::p("Host Microbe Interaction Department at St. Jude Children's Research Hospital. Last Update: 2026-12-09"),
+  shiny::selectInput(
     inputId = "dataset",
     label = "Select iSNV Dataset:",
     choices = names(DATASETS),
     selected = "Malin (100 threshhold)"
   ),
 
-  navset_tab(
+  bslib::navset_tab(
     selected="iSNVs",
-    nav_panel(
+    bslib::nav_panel(
       "Data",
-      downloadButton("download_variants", "Download TSV"),
-      DTOutput("variant_table")
+      shiny::downloadButton("download_variants", "Download TSV"),
+      DT::DTOutput("variant_table")
     ),
-    nav_panel("Depth", mod_depth_boxplot_ui("depth_boxplot")),
-    nav_panel("iSNVs",
+    bslib::nav_panel("Depth", mod_depth_boxplot_ui("depth_boxplot")),
+    bslib::nav_panel("iSNVs",
 
-  sidebarLayout(
-    sidebarPanel(
+  shiny::sidebarLayout(
+    shiny::sidebarPanel(
       width = 3,
 
-      selectInput(
+      shiny::selectInput(
         "sample",
         "Sample",
         choices = "All",
         selected = "All"
       ),
 
-      selectInput(
+      shiny::selectInput(
         "segment",
         "Segment",
         choices = c("All", CHROM_GENE_ORDER),
@@ -59,30 +58,31 @@ ui <- fluidPage(
         multiple = TRUE
       ),
 
-      checkboxGroupInput(
+      shiny::checkboxGroupInput(
         "mutation_type",
         "Mutation type",
         choices = c("Synonymous", "Non-Synonymous", "Intergenic"),
         selected = c("Synonymous", "Non-Synonymous", "Intergenic")
-      )
+      ),
 
-      # sliderInput(
-      #   "min_freq",
-      #   "Minimum iSNV frequency",
-      #   min = 0,
-      #   max = 1.0,
-      #   value = 0,
-      #   step = 0.01
-      # )
+      shiny::sliderInput(
+        "min_freq",
+        "Minimum iSNV frequency",
+        min = 0,
+        max = 0.5,
+        value = 0,
+        step = 0.01
+      )
     ),
 
-    mainPanel(
+    shiny::mainPanel(
       width=9,
       mod_depth_by_sample_ui("depth")
     )
   )),
-  nav_panel("Heatmap", mod_heatmap_ui("heatmap_plot")),
-  nav_panel("Codons", plotlyOutput("spectrum_plot", height = "410px"))
+  bslib::nav_panel("Heatmap", mod_heatmap_ui("heatmap_plot")),
+  bslib::nav_panel("Codons", plotly::plotlyOutput("spectrum_plot", height = "410px"))
+  #bslib::nav_panel("Shared iSNVs", mod_shared_ui("shared_plot"))
   ))
 
 
@@ -94,16 +94,16 @@ server <- function(input, output, session) {
   # ----------------------------------------------------------
   # LOAD DATA
   # ----------------------------------------------------------
-  selected_dataset <- reactive({
+  selected_dataset <- shiny::reactive({
     config <- DATASETS[[input$dataset]]
     load_dataset(config)
   })
 
-  observeEvent(selected_dataset(), {
+  shiny::observeEvent(selected_dataset(), {
 
     snp_data <- selected_dataset()$snp_data
 
-    updateSelectInput(
+    shiny::updateSelectInput(
       session,
       "sample",
       choices = c("All", sort(unique(snp_data$Sample))),
@@ -113,7 +113,7 @@ server <- function(input, output, session) {
   # ----------------------------------------------------------
   # FILTER DATA
   # ----------------------------------------------------------
-  sample_data <- reactive({
+  sample_data <- shiny::reactive({
     selected_samples <- input$sample
     selected_segments <- input$segment
 
@@ -128,7 +128,7 @@ server <- function(input, output, session) {
     if (length(selected_segments) > 1 &&
         "All" %in% selected_segments) {
       selected_segments <- selected_segments[selected_segments != "All"]
-      updateSelectInput(session, "segment", selected = selected_segments)
+      shiny::updateSelectInput(session, "segment", selected = selected_segments)
     }
 
     x <- selected_dataset()$snp_data %>%
@@ -188,29 +188,29 @@ server <- function(input, output, session) {
   # MUTATIONAL SPECTRUM
   # ----------------------------------------------------------
 
-  output$spectrum_plot <- renderPlotly({
+  output$spectrum_plot <- plotly::renderPlotly({
     sdata <- sample_data() %>%
       subset(consensus != variant) %>%
       count(CHROM_GENE, mutation, IsSynonymous)
 
-    p <- ggplot(sdata, aes(x = mutation, y = n, fill = IsSynonymous)) +
-      geom_col() +
-      facet_wrap(~ CHROM_GENE, ncol = 4,
+    p <- ggplot2::ggplot(sdata, ggplot2::aes(x = mutation, y = n, fill = IsSynonymous)) +
+      ggplot2::geom_col() +
+      ggplot2::facet_wrap(~ CHROM_GENE, ncol = 4,
                  scales = "free_y"
                  ) +
-      theme_bw() +
-      theme(axis.text.x = element_text(
+      ggplot2::theme_bw() +
+      ggplot2::theme(axis.text.x = element_text(
         angle = 90,
         vjust = 0.5,
         hjust = 1,
         size = 7
       )) +
-      labs(
+      ggplot2::labs(
         x = "Mutation",
         y = "Number of iSNVs",
         fill = "Mutation type")
 
-    ggplotly(p, width=800, height=400)
+    plotly::ggplotly(p, width=800, height=400)
   })
 
 
@@ -218,9 +218,9 @@ server <- function(input, output, session) {
   # VARIANT TABLE
   # ----------------------------------------------------------
 
-  output$variant_table <- renderDT({
+  output$variant_table <- DT::renderDT({
     sample_data() %>%
-      select(
+      dplyr::select(
         Sample,
         CHROM,
         POS,
@@ -236,10 +236,10 @@ server <- function(input, output, session) {
         minorAminoAcid,
         IsSynonymous
       ) %>%
-      arrange(CHROM, POS)
+      dplyr::arrange(CHROM, POS)
   })
 
-  output$download_variants <- downloadHandler(
+  output$download_variants <- shiny::downloadHandler(
 
     filename = function() {
       paste0("iSNV_variants_", Sys.Date(), ".tsv")
@@ -263,4 +263,4 @@ server <- function(input, output, session) {
 # RUN APP
 # ============================================================
 
-shinyApp(ui = ui, server = server)
+shiny::shinyApp(ui = ui, server = server)
