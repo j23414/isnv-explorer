@@ -34,7 +34,7 @@ ui <- shiny::fluidPage(
   shiny::p("Host Microbe Interaction Department at St. Jude Children's Research Hospital. Last Update: 2026-12-09"),
   shiny::fluidRow(
     shiny::column(
-      width = 8,
+      width = 2,
       shiny::selectInput(
         inputId = "dataset",
         label = "Select iSNV Dataset:",
@@ -43,7 +43,7 @@ ui <- shiny::fluidPage(
       )
     ),
     shiny::column(
-      width=4,
+      width=8,
       shiny::div(
         style = "padding-top: 25px;",
         shiny::actionButton(
@@ -129,7 +129,7 @@ server <- function(input, output, session) {
         shiny::textInput(
           "upload_name",
           "Dataset Name",
-          value = ""
+          value = "MyDataset"
         ),
 
         shiny::hr(),
@@ -138,8 +138,27 @@ server <- function(input, output, session) {
 
         shiny::fileInput(
           "upload_snp",
-          "SNV Variants (TSV)",
+          shiny::p("SNV Variants (TSV)"),
           accept = c(".tsv", ".txt")
+        ),
+
+        shiny::tags$div(
+          class = "text-muted",
+          style = "font-size: 12px; margin-top: -10px; margin-bottom: 15px;",
+          #style = "color: #198754; font-size: 12px; margin-top: -10px;",
+
+          shiny::p("Required columns:"),
+
+          shiny::tags$code(
+            style = "color: #0d6efd; background-color: transparent;",
+            paste(
+              "Sample, CHROM, POS, VariantType, SNPCodonPosition,",
+              "CodonPosition, RefAminoAcid, RefCodon, CHROM_GENE,",
+              "major_percentage, consensus, majorCodon, majorAminoAcid,",
+              "variant, minor_percentage, mutation, minorCodon,",
+              "minorAminoAcid, IsSynonymous"
+            )
+          )
         ),
 
         shiny::hr(),
@@ -156,6 +175,21 @@ server <- function(input, output, session) {
           "upload_depth2",
           "Depth File 2 (TSV)",
           accept = c(".tsv", ".txt")
+        ),
+
+        shiny::tags$div(
+          class = "text-muted",
+          style = "font-size: 12px; margin-top: -10px; margin-bottom: 15px;",
+          #style = "color: #198754; font-size: 12px; margin-top: -10px;",
+
+          shiny::p("Required columns:"),
+
+          shiny::tags$code(
+            style = "color: #0d6efd; background-color: transparent;",
+            paste(
+              "Sample, CHROM, POS, Depth"
+            )
+          )
         ),
 
         shiny::hr(),
