@@ -1,45 +1,34 @@
-#' Plot variants and sequencing depth for a sample
+#' Plot heatmap for all samples
 #'
-#' Creates a ggplot showing total sequencing depth, filtered sequencing
-#' depth, and minor variants across one or more genome segments.
+#' Creates a ggplot heatmap showing iSNV counts per kb
+#' across samples and influenza genome segments.
 #'
-#' @param samplename Character string containing the sample name.
-#' @param depth_total Data frame containing sequencing depth before filtering.
-#'   Must contain `POS` and `Depth` columns.
-#' @param depth_filtered Data frame containing sequencing depth after filtering
-#'   (e.g., primer trimming, duplicate removal, and base-quality filtering).
-#'   Must contain `POS` and `Depth` columns.
-#' @param sample_variants Data frame containing major and minor variants for the sample.
-#'   Must contain the columns `POS`, `minor_percentage`, `IsSynonymous`,
-#'   `mutation`, `Gene`, `minorCodon`, and `minorAminoAcid`.
-#' @param mindepth Minimum depth threshold to display as a horizontal line.
+#' @param df Data frame in long format containing the following columns:
+#'   - `Sample`: Sample identifier.
+#'   - `CHROM_GENE`: Genome segment/gene identifier.
+#'   - `isnv_per_kb`: Numeric iSNV count per kb.
 #'
-#' @return A ggplot object showing sequencing depth and minor variants. Can be passed to ggplotly
+#'   Each row represents one sample and genome segment combination.
+#'
+#' @return A ggplot object showing the heatmap. Can be converted
+#'   to an interactive plot using `ggplotly()`.
 #'
 #' @examples
-#' plot_boxplot_depth(
-#'   samplename = "sample_001",
-#'   depth_total = depth_total,
-#'   depth_filtered = depth_filtered,
-#'   sample_variants = sample_variants, # for sample_001
-#'   mindepth = 1000
-#' )
+#' \dontrun{
+#' p <- plot_heatmap(df)
+#' plotly::ggplotly(p)
+#' }
 
-plot_depth_boxplot <- function(df, mindepth=100, depth_window=100){
-
-  sample_num <- length(unique(df$Sample))
-
-  p <- df %>%
-  ggplot2::ggplot(., aes(x=factor(group), y=average_depth)) +
-    geom_boxplot() +
-    scale_y_log10() +
-    geom_hline(yintercept = mindepth, linetype="dashed", color="red")+
-    facet_wrap(~CHROM_GENE, scales="free_x", nrow=2) +
-    labs(y=paste0("Mean depth per ",depth_window,"bp window"), x="Genomic position",
-         title=paste0("Read depth across genome (",sample_num," samples)")
-    ) +
-    theme_bw() +
-    theme(axis.text.x = element_text(angle = 90, vjust = 0.5,hjust = 1))
-
+plot_heatmap <- function(df, heatmap_colors){
+  p <- ggplot2::ggplot(df, ggplot2::aes(x = Sample, y = CHROM_GENE,fill = isnv_per_kb)) +
+    ggplot2::geom_tile(color = "grey90",linewidth = 0.3) +
+    ggplot2::scale_fill_gradientn(colors = heatmap_colors, breaks = c(0, 1, 2, 3),name = "iSNVs per kb") +
+    ggplot2::labs(title = "iSNV counts per kb by sample and segment", x = NULL, y = NULL) +
+    ggplot2::theme_bw() +
+    ggplot2::theme(
+      axis.text.x = ggplot2::element_text(angle = 90, hjust = 1, vjust = 0.5, size = 8),
+      axis.text.y = ggplot2::element_text(size = 10),
+      panel.grid = ggplot2::element_blank()
+    )
   p
 }

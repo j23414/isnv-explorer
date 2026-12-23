@@ -13,11 +13,8 @@ options(shiny.maxRequestSize=50*1024^2)
 #   1) plot_* = Plotting code, geared toward generating static plots for pdf reports
 #   2) mod_* = Calls static plots but appends interactive features for plotly
 # ============================================================
-source("R/plots/plot_depth_by_sample.R")
-source("R/modules/mod_depth_by_sample.R")
-source("R/plots/plot_depth_boxplot.R")
-source("R/modules/mod_depth_boxplot.R")
-source("R/modules/mod_heatmap.R")
+lapply(list.files("R/plots", pattern = "\\.R$", full.names = TRUE), source)
+lapply(list.files("R/modules", pattern = "\\.R$", full.names = TRUE), source)
 
 # ============================================================
 # User Interface
@@ -102,9 +99,12 @@ ui <- shiny::fluidPage(
     )
   )),
   bslib::nav_panel("Heatmap", mod_heatmap_ui("heatmap_plot")),
-  bslib::nav_panel("Codons", plotly::plotlyOutput("spectrum_plot", height = "410px"))
+  bslib::nav_panel("Codons", plotly::plotlyOutput("spectrum_plot", height = "410px")),
   # Shared iSNV -> Table of iSNV sorted by most shared to least shared
-  #bslib::nav_panel("Shared iSNVs", mod_shared_ui("shared_plot"))
+  #bslib::nav_panel("Shared iSNVs", mod_shared_ui("shared_plot")),
+  bslib::nav_panel("Shared count", mod_shared_isnv_count_ui("shared_count")),
+  bslib::nav_panel("Shared frequency", mod_shared_isnv_frequency_ui("shared_frequency"))
+  #bslib::nav_panel("Shared iSNVs", mod_shared_isnv_count_ui("shared_count")),
   ))
 
 # ============================================================
@@ -481,6 +481,25 @@ server <- function(input, output, session) {
     plotly::ggplotly(p, width=800, height=400)
   })
 
+  # ---------------------------
+  # Shared iSNV plots
+  # ---------------------------
+  variant_data <- shiny::reactive({
+    selected_dataset()$snp_data
+  })
+
+  # Shared mutation counts
+  mod_shared_isnv_count_server(
+    "shared_count",
+    data = variant_data,
+    shared_threshold = 7
+  )
+
+  # Frequencies of highly shared mutations
+  mod_shared_isnv_frequency_server(
+    "shared_frequency",
+    data = variant_data
+  )
 
   # ----------------------------------------------------------
   # VARIANT TABLE

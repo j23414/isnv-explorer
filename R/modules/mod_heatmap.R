@@ -103,16 +103,7 @@ mod_heatmap_server <- function(
         )
       )
 
-    p <- ggplot(heatmap_long, aes(x = Sample,y = CHROM_GENE,fill = isnv_per_kb)) +
-      geom_tile(color = "grey90",linewidth = 0.3) +
-      scale_fill_gradientn(colors = heatmap_colors,breaks = c(0, 1, 2, 3),name = "iSNVs per kb") +
-      labs(title = "iSNV counts per kb by sample and segment", x = NULL, y = NULL) +
-      theme_bw() +
-      theme(
-        axis.text.x = element_text(angle = 90, hjust = 1, vjust = 0.5, size = 8),
-        axis.text.y = element_text(size = 10),
-        panel.grid = element_blank()
-      )
+    p <- plot_heatmap(heatmap_long, heatmap_colors)
 
       ggplotly(p)
     })
