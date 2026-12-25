@@ -13,7 +13,6 @@
 #' @keywords internal
 
 prepare_shared_isnv_data <- function(df) {
-
   # Columns identifying a mutation
   mutation_cols <- c(
     "CHROM",

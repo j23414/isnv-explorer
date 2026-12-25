@@ -23,17 +23,15 @@
 #'   mode = "nonsynonymous"
 #' )
 #' }
-
 plot_shared_isnv_frequency <- function(
-    df,
-    min_samples = 2,
-    max_samples = Inf,
-    min_frequency = 0,
-    max_frequency = 0.5,
-    show_synonymous = TRUE,
-    show_nonsynonymous = TRUE
+  df,
+  min_samples = 2,
+  max_samples = Inf,
+  min_frequency = 0,
+  max_frequency = 0.5,
+  show_synonymous = TRUE,
+  show_nonsynonymous = TRUE
 ) {
-
   mutation_cols <- c(
     "CHROM",
     "POS",
@@ -83,7 +81,6 @@ plot_shared_isnv_frequency <- function(
 
   # Choose x-axis based on selected mutation types
   if (show_synonymous && show_nonsynonymous) {
-
     frequency_data <- frequency_data %>%
       dplyr::mutate(
         label_mut = paste0(consensus, POS, variant)
@@ -91,9 +88,7 @@ plot_shared_isnv_frequency <- function(
 
     x_col <- "label_mut"
     x_label <- "iSNV"
-
   } else {
-
     frequency_data <- frequency_data %>%
       dplyr::mutate(
         label_aa_mut = paste0(

@@ -24,17 +24,14 @@ mod_plot_ui <- function(id, height = "650px") {
 #'
 #' @export
 mod_plot_server <- function(
-    id,
-    data,
-    plot_fn,
-    plot_args = list(),
-    tooltip = "all"
+  id,
+  data,
+  plot_fn,
+  plot_args = list(),
+  tooltip = "all"
 ) {
-
   shiny::moduleServer(id, function(input, output, session) {
-
     output$plot <- plotly::renderPlotly({
-
       df <- shiny::req(data())
 
       p <- do.call(

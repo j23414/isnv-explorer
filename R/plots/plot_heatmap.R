@@ -18,11 +18,10 @@
 #' p <- plot_heatmap(df)
 #' plotly::ggplotly(p)
 #' }
-
-plot_heatmap <- function(df, heatmap_colors){
-  p <- ggplot2::ggplot(df, ggplot2::aes(x = Sample, y = CHROM_GENE,fill = isnv_per_kb)) +
-    ggplot2::geom_tile(color = "grey90",linewidth = 0.3) +
-    ggplot2::scale_fill_gradientn(colors = heatmap_colors, breaks = c(0, 1, 2, 3),name = "iSNVs per kb") +
+plot_heatmap <- function(df, heatmap_colors) {
+  p <- ggplot2::ggplot(df, ggplot2::aes(x = Sample, y = CHROM_GENE, fill = isnv_per_kb)) +
+    ggplot2::geom_tile(color = "grey90", linewidth = 0.3) +
+    ggplot2::scale_fill_gradientn(colors = heatmap_colors, breaks = c(0, 1, 2, 3), name = "iSNVs per kb") +
     ggplot2::labs(title = "iSNV counts per kb by sample and segment", x = NULL, y = NULL) +
     ggplot2::theme_bw() +
     ggplot2::theme(

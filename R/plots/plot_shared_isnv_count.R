@@ -15,12 +15,10 @@
 #'   shared_threshold = 7
 #' )
 #' }
-
 plot_shared_isnv_count <- function(
-    df,
-    shared_threshold = 7
+  df,
+  shared_threshold = 7
 ) {
-
   shared_data <- prepare_shared_isnv_data(df)$counts
 
   p <- ggplot2::ggplot(

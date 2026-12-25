@@ -24,17 +24,20 @@
 #'   sample_variants = sample_variants, # for sample_001
 #'   mindepth = 1000
 #' )
-
-plot_variants_and_depth <- function(samplename, depth_total, depth_filtered, sample_variants, mindepth = 1000){
+plot_variants_and_depth <- function(samplename, depth_total, depth_filtered, sample_variants, mindepth = 1000) {
   labels <- setNames(depth_total$CHROM, depth_total$CHROM_GENE)
   p <- ggplot2::ggplot() +
     # Depth
-    ggplot2::geom_line(data = depth_filtered,
-                       ggplot2::aes(x = POS, y = Depth),
-                       color = "#D5DDE0") +
-    ggplot2::geom_line(data = depth_total,
-                       aes(x = POS, y = Depth),
-                       color = "#71838C") +
+    ggplot2::geom_line(
+      data = depth_filtered,
+      ggplot2::aes(x = POS, y = Depth),
+      color = "#D5DDE0"
+    ) +
+    ggplot2::geom_line(
+      data = depth_total,
+      aes(x = POS, y = Depth),
+      color = "#71838C"
+    ) +
     # iSNVs
     ggplot2::geom_point(
       data = sample_variants,
@@ -44,7 +47,7 @@ plot_variants_and_depth <- function(samplename, depth_total, depth_filtered, sam
         y = (
           max(log10(depth_total$Depth), na.rm = TRUE) / 4 +
             minor_percentage *
-            max(log10(depth_total$Depth), na.rm = TRUE) / 2
+              max(log10(depth_total$Depth), na.rm = TRUE) / 2
         )^8,
         color = IsSynonymous,
         text = paste0(
@@ -60,10 +63,12 @@ plot_variants_and_depth <- function(samplename, depth_total, depth_filtered, sam
       ),
       size = 2
     ) +
-    ggplot2::facet_wrap(~ CHROM_GENE, scales = "free", ncol = 2, labeller = labeller(CHROM_GENE = labels)) +
-    ggplot2::geom_hline(yintercept = mindepth,
-                        linetype = "dashed",
-                        color = "red") +
+    ggplot2::facet_wrap(~CHROM_GENE, scales = "free", ncol = 2, labeller = labeller(CHROM_GENE = labels)) +
+    ggplot2::geom_hline(
+      yintercept = mindepth,
+      linetype = "dashed",
+      color = "red"
+    ) +
     ggplot2::scale_y_log10() +
     ggplot2::labs(
       title = paste("Sample:", samplename),

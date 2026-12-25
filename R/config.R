@@ -1,25 +1,27 @@
-
 # ============================================================
 # Global configurations
 #
-# Each iSNV dataset can be a collection a files and documentation
-#   1) SNP file - required! Necessary to view any SNPs (SNVs)
-#   2) Depth file - optional, from samtools depth, can provide two from pre and post filtering
-#   3) Metadata file - optional, can help group the samples by metadata (e.g. age, vaccination status, geolocation)
-#   4) mindepth - will draw the mindepth threshold line on the depth panel, for calling a SNV
-#   5) documentation - optional text description of the dataset that will be appended to the header card, could be a separate MD file
+# Each iSNV dataset can include the following files and settings:
+# 1) SNP file - required; contains the SNVs to visualize
+# 2) Depth file - optional; samtools depth output, before and/or after filtering
+# 3) Metadata file - optional; groups samples by attributes such as age,
+#    vaccination status, or geolocation
+# 4) mindepth - optional; minimum depth threshold for SNV calling,
+#    displayed as a reference line in the depth panel
+# 5) documentation - optional; dataset description appended to the
+#    header card, which can be provided as a separate Markdown file
 # ============================================================
 
 CHROM_GENE_ORDER <- c("PB2", "PB1", "PA", "HA", "MP", "NA", "NP", "NS")
 
 DATASETS <- list(
   "Malin (100 threshhold)" = list(
-    snpfile = "data/malin/sample_variants_results_100000_0100.tsv", # <- Required
-    depthfile1 = "data/malin/combined_depth.tsv", # optional
-    depthfile2 = "data/malin/combined_depth2.tsv", # optional
+    snpfile = "data/malin/sample_variants_results_100000_0100.tsv",
+    depthfile1 = "data/malin/combined_depth.tsv",
+    depthfile2 = "data/malin/combined_depth2.tsv",
     documentation = "57 influenza samples",
     mindepth = 100,
-    metadata = "data/malin/metadata.tsv", # Optional
+    metadata = "data/malin/metadata.tsv",
     annotations = "age,onset"
   ),
   "Malin (1000 threshhold)" = list(
@@ -45,5 +47,3 @@ DATASETS <- list(
     documentation = "https://doi.org/10.7554/eLife.35962"
   )
 )
-
-mindepth=100

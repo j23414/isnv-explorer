@@ -7,11 +7,11 @@ library(DT)
 library(tidyr)
 library(tibble)
 
-options(shiny.maxRequestSize=50*1024^2)
+options(shiny.maxRequestSize = 50 * 1024^2)
 # ============================================================
 # Modularize code and roughly organize them into two camps:
-#   1) plot_* = Plotting code, geared toward generating static plots for pdf reports
-#   2) mod_* = Calls static plots but appends interactive features for plotly
+# 1) plot_* = Plotting code, generates static plots for pdf reports
+# 2) mod_* = Calls static plots but appends interactive features for plotly
 # ============================================================
 lapply(list.files("R/plots", pattern = "\\.R$", full.names = TRUE), source)
 lapply(list.files("R/modules", pattern = "\\.R$", full.names = TRUE), source)
@@ -19,16 +19,13 @@ lapply(list.files("R/modules", pattern = "\\.R$", full.names = TRUE), source)
 # ============================================================
 # User Interface
 # Broadly organized into
-#   1) Shared title card describing app and where the user can select a particular iSNV dataset
-#   2) Bunch of tabs with dataset, subplots, and results to navigate from left to right
+# 1) Shared introduction and instructions, can select a particular iSNV dataset
+# 2) Bunch of tabs with dataset, subplots, and results; navigate left to right
 # ============================================================
 
 ui <- shiny::fluidPage(
   # Shared description and allow the user to select a particular iSNV dataset
-  shiny::titlePanel("iSNV Explorer"),
-  #shiny::includeMarkdown("intro.md"),
-  shiny::p("Explore intrahost single nucleotide variants across samples. Use the tabs below to visualize sequencing depth, genome-wide variation, and codon usage."),
-  shiny::p("Host Microbe Interaction Department at St. Jude Children's Research Hospital. Last Update: 2026-12-09"),
+  shiny::includeMarkdown("intro.md"),
   shiny::fluidRow(
     shiny::column(
       width = 2,
@@ -40,14 +37,14 @@ ui <- shiny::fluidPage(
       )
     ),
     shiny::column(
-      width=8,
+      width = 8,
       shiny::div(
         style = "padding-top: 25px;",
         shiny::actionButton(
           inputId = "upload_dataset",
           label = "Upload Dataset",
           icon = shiny::icon("upload"),
-          class = 'btn-primary'
+          class = "btn-primary"
         )
       )
     )
@@ -56,7 +53,7 @@ ui <- shiny::fluidPage(
 
   # Tab panels where we expect the user to navigate from left to right to interactively explore the dataset
   bslib::navset_tab(
-    selected="iSNVs",
+    selected = "iSNVs",
 
     # 1) Data -> download, explore, sort, ...
     bslib::nav_panel(
@@ -67,88 +64,76 @@ ui <- shiny::fluidPage(
     # 2) Depth -> drop samples with insufficient depth and coverage from subsequent plots
     bslib::nav_panel("Depth", mod_depth_boxplot_ui("depth_boxplot")),
     # 3) iSNVs -> iSNV plotted along the genome and by sample, allow user to pick minimum frequency threshold to count as a SNV for subsequent plots
-    bslib::nav_panel("iSNVs",
-
-  shiny::sidebarLayout(
-    shiny::sidebarPanel(
-      width = 3,
-
-      shiny::selectInput(
-        "sample",
-        "Sample",
-        choices = "All",
-        selected = "All"
-      ),
-
-      shiny::selectInput(
-        "segment",
-        "Segment",
-        choices = c("All", CHROM_GENE_ORDER),
-        selected = "All",
-        multiple = TRUE
-      ),
-
-      shiny::checkboxGroupInput("mutation_type","Mutation type",choices = c("Synonymous", "Non-Synonymous", "Intergenic"),selected = c("Synonymous", "Non-Synonymous", "Intergenic")),
-
-      shiny::sliderInput("min_freq","Minimum iSNV frequency",min = 0,max = 0.5,value = 0,step = 0.01)
+    bslib::nav_panel(
+      "iSNVs",
+      shiny::sidebarLayout(
+        shiny::sidebarPanel(
+          width = 3,
+          shiny::selectInput(
+            "sample",
+            "Sample",
+            choices = "All",
+            selected = "All"
+          ),
+          shiny::selectInput(
+            "segment",
+            "Segment",
+            choices = c("All", CHROM_GENE_ORDER),
+            selected = "All",
+            multiple = TRUE
+          ),
+          shiny::checkboxGroupInput("mutation_type", "Mutation type", choices = c("Synonymous", "Non-Synonymous", "Intergenic"), selected = c("Synonymous", "Non-Synonymous", "Intergenic")),
+          shiny::sliderInput("min_freq", "Minimum iSNV frequency", min = 0, max = 0.5, value = 0, step = 0.01)
+        ),
+        shiny::mainPanel(
+          width = 9,
+          mod_depth_by_sample_ui("depth")
+        )
+      )
     ),
-
-    shiny::mainPanel(
-      width=9,
-      mod_depth_by_sample_ui("depth")
-    )
-  )),
-  bslib::nav_panel("Heatmap", mod_heatmap_ui("heatmap_plot")),
-  bslib::nav_panel("Codons", plotly::plotlyOutput("spectrum_plot", height = "410px")),
-  # Shared iSNV -> Table of iSNV sorted by most shared to least shared
-  #bslib::nav_panel("Shared iSNVs", mod_shared_ui("shared_plot")),
-  bslib::nav_panel("Shared count", mod_shared_isnv_count_ui("shared_count")),
-  bslib::nav_panel("Shared frequency", mod_shared_isnv_frequency_ui("shared_frequency"))
-  #bslib::nav_panel("Shared iSNVs", mod_shared_isnv_count_ui("shared_count")),
-  ))
+    bslib::nav_panel("Heatmap", mod_heatmap_ui("heatmap_plot")),
+    bslib::nav_panel("Codons", plotly::plotlyOutput("spectrum_plot", height = "410px")),
+    # Shared iSNV -> Table of iSNV sorted by most shared to least shared
+    # bslib::nav_panel("Shared iSNVs", mod_shared_ui("shared_plot")),
+    bslib::nav_panel("Shared count", mod_shared_isnv_count_ui("shared_count")),
+    bslib::nav_panel("Shared frequency", mod_shared_isnv_frequency_ui("shared_frequency"))
+    # bslib::nav_panel("Shared iSNVs", mod_shared_isnv_count_ui("shared_count")),
+  )
+)
 
 # ============================================================
 # SERVER
 # ============================================================
 
 server <- function(input, output, session) {
-
   # ----------------------------------------------------------
   # USER-UPLOADED DATA
   # ----------------------------------------------------------
   uploaded_datasets <- shiny::reactiveVal(list())
 
   shiny::observeEvent(input$upload_dataset, {
-
     shiny::showModal(
       shiny::modalDialog(
         title = "Upload Custom iSNV Dataset",
-
         size = "l",
-
         shiny::textInput(
           "upload_name",
           "Dataset Name",
           value = "MyDataset"
         ),
-
         shiny::hr(),
-
         shiny::h5("Required file"),
-
         shiny::fileInput(
           "upload_snp",
           shiny::p("SNV Variants (TSV)"),
           accept = c(".tsv", ".txt")
         ),
-
         shiny::tags$div(
           class = "text-muted",
           style = "font-size: 12px; margin-top: -10px; margin-bottom: 15px;",
-          #style = "color: #198754; font-size: 12px; margin-top: -10px;",
+          # style = "color: #198754; font-size: 12px; margin-top: -10px;",
 
           shiny::p("Required columns:"),
-
           shiny::tags$code(
             style = "color: #0d6efd; background-color: transparent;",
             paste(
@@ -160,30 +145,24 @@ server <- function(input, output, session) {
             )
           )
         ),
-
         shiny::hr(),
-
         shiny::h5("Optional files"),
-
         shiny::fileInput(
           "upload_depth1",
           "Depth File 1 (TSV)",
           accept = c(".tsv", ".txt")
         ),
-
         shiny::fileInput(
           "upload_depth2",
           "Depth File 2 (TSV)",
           accept = c(".tsv", ".txt")
         ),
-
         shiny::tags$div(
           class = "text-muted",
           style = "font-size: 12px; margin-top: -10px; margin-bottom: 15px;",
-          #style = "color: #198754; font-size: 12px; margin-top: -10px;",
+          # style = "color: #198754; font-size: 12px; margin-top: -10px;",
 
           shiny::p("Required columns:"),
-
           shiny::tags$code(
             style = "color: #0d6efd; background-color: transparent;",
             paste(
@@ -191,9 +170,7 @@ server <- function(input, output, session) {
             )
           )
         ),
-
         shiny::hr(),
-
         shiny::numericInput(
           "upload_mindepth",
           "Minimum sequencing depth",
@@ -201,24 +178,20 @@ server <- function(input, output, session) {
           min = 1,
           step = 10
         ),
-
         shiny::textAreaInput(
           "upload_documentation",
           "Dataset Documentation (optional)",
           placeholder = "Description, publication DOI, or other information...",
           rows = 3
         ),
-
         footer = shiny::tagList(
           shiny::modalButton("Cancel"),
-
           shiny::actionButton(
             "load_uploaded_dataset",
             "Load Dataset",
             class = "btn-success"
           )
         ),
-
         easyClose = TRUE
       )
     )
@@ -229,7 +202,6 @@ server <- function(input, output, session) {
   # ----------------------------------------------------------
 
   shiny::observeEvent(input$load_uploaded_dataset, {
-
     # Validate required fields
     shiny::req(input$upload_name)
 
@@ -265,7 +237,7 @@ server <- function(input, output, session) {
     }
 
     if (is.null(input$upload_mindepth) ||
-        input$upload_mindepth < 1) {
+      input$upload_mindepth < 1) {
       shiny::showNotification(
         "Minimum depth must be at least 1.",
         type = "error"
@@ -276,44 +248,39 @@ server <- function(input, output, session) {
     # Build dataset configuration
     config <- list(
       snpfile = input$upload_snp$datapath,
-
       depthfile1 = if (!is.null(input$upload_depth1)) {
         input$upload_depth1$datapath
       } else {
         NULL
       },
-
       depthfile2 = if (!is.null(input$upload_depth2)) {
         input$upload_depth2$datapath
       } else {
         NULL
       },
-
       mindepth = input$upload_mindepth,
-
       documentation = input$upload_documentation,
-
       annotations = NULL
     )
 
     # Validate that the SNV file can be read
-    tryCatch({
+    tryCatch(
+      {
+        utils::read.delim(
+          config$snpfile,
+          nrows = 5,
+          check.names = FALSE
+        )
+      },
+      error = function(e) {
+        shiny::showNotification(
+          paste("Could not read SNV file:", e$message),
+          type = "error"
+        )
 
-      utils::read.delim(
-        config$snpfile,
-        nrows = 5,
-        check.names = FALSE
-      )
-
-    }, error = function(e) {
-
-      shiny::showNotification(
-        paste("Could not read SNV file:", e$message),
-        type = "error"
-      )
-
-      return()
-    })
+        return()
+      }
+    )
 
     # Register the dataset
     current_datasets <- uploaded_datasets()
@@ -339,7 +306,6 @@ server <- function(input, output, session) {
       paste("Loaded dataset:", dataset_name),
       type = "message"
     )
-
   })
 
   # ----------------------------------------------------------
@@ -347,16 +313,12 @@ server <- function(input, output, session) {
   # ----------------------------------------------------------
 
   selected_dataset <- shiny::reactive({
-
     shiny::req(input$dataset)
 
     # Check predefined datasets first
     if (input$dataset %in% names(DATASETS)) {
-
       config <- DATASETS[[input$dataset]]
-
     } else {
-
       # Otherwise retrieve uploaded dataset
       config <- uploaded_datasets()[[input$dataset]]
 
@@ -366,17 +328,19 @@ server <- function(input, output, session) {
     load_dataset(config)
   })
 
-  shiny::observeEvent(selected_dataset(), {
+  shiny::observeEvent(selected_dataset(),
+    {
+      snp_data <- selected_dataset()$snp_data
 
-    snp_data <- selected_dataset()$snp_data
-
-    shiny::updateSelectInput(
-      session,
-      "sample",
-      choices = c("All", sort(unique(snp_data$Sample))),
-      selected = "All"
-    )
-  }, ignoreInit = FALSE)
+      shiny::updateSelectInput(
+        session,
+        "sample",
+        choices = c("All", sort(unique(snp_data$Sample))),
+        selected = "All"
+      )
+    },
+    ignoreInit = FALSE
+  )
 
   # ----------------------------------------------------------
   # FILTER DATA
@@ -387,22 +351,23 @@ server <- function(input, output, session) {
 
     # Remove "All" if other samples are selected
     if (length(selected_samples) > 1 &&
-        "All" %in% selected_samples) {
+      "All" %in% selected_samples) {
       selected_samples <- selected_samples[selected_samples != "All"]
       updateSelectInput(session, "sample", selected = selected_samples)
     }
 
     # Remove "All" if other segments are selected
     if (length(selected_segments) > 1 &&
-        "All" %in% selected_segments) {
+      "All" %in% selected_segments) {
       selected_segments <- selected_segments[selected_segments != "All"]
       shiny::updateSelectInput(session, "segment", selected = selected_segments)
     }
 
     x <- selected_dataset()$snp_data %>%
-      filter(IsSynonymous %in% input$mutation_type#,
-             #minor_percentage >= input$min_freq
-             )
+      filter(
+        IsSynonymous %in% input$mutation_type # ,
+        # minor_percentage >= input$min_freq
+      )
 
     if (!"All" %in% c(input$sample)) {
       x <- x %>%
@@ -463,9 +428,10 @@ server <- function(input, output, session) {
 
     p <- ggplot2::ggplot(sdata, ggplot2::aes(x = mutation, y = n, fill = IsSynonymous)) +
       ggplot2::geom_col() +
-      ggplot2::facet_wrap(~ CHROM_GENE, ncol = 4,
-                 scales = "free_y"
-                 ) +
+      ggplot2::facet_wrap(~CHROM_GENE,
+        ncol = 4,
+        scales = "free_y"
+      ) +
       ggplot2::theme_bw() +
       ggplot2::theme(axis.text.x = element_text(
         angle = 90,
@@ -476,9 +442,10 @@ server <- function(input, output, session) {
       ggplot2::labs(
         x = "Mutation",
         y = "Number of iSNVs",
-        fill = "Mutation type")
+        fill = "Mutation type"
+      )
 
-    plotly::ggplotly(p, width=800, height=400)
+    plotly::ggplotly(p, width = 800, height = 400)
   })
 
   # ---------------------------
@@ -527,11 +494,9 @@ server <- function(input, output, session) {
   })
 
   output$download_variants <- shiny::downloadHandler(
-
     filename = function() {
       paste0("iSNV_variants_", Sys.Date(), ".tsv")
     },
-
     content = function(file) {
       write.table(
         sample_data(),
@@ -541,7 +506,6 @@ server <- function(input, output, session) {
         row.names = FALSE
       )
     },
-
     contentType = "text/tab-separated-values"
   )
 }

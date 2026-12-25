@@ -7,15 +7,13 @@
 #' @return A depth_plot object
 #'
 #' @examples
-#' mod_depth_by_sample_ui('depth')
+#' mod_depth_by_sample_ui("depth")
 mod_depth_by_sample_ui <- function(id) {
-
   ns <- NS(id)
 
   tagList(
     plotlyOutput(ns("depth_plot"))
   )
-
 }
 
 #' Server for plotting iSNV and depth along the genome
@@ -33,19 +31,16 @@ mod_depth_by_sample_ui <- function(id) {
 #' @examples
 #' mod_depth_by_sample_server(...)
 mod_depth_by_sample_server <- function(
-    id,
-    selected_dataset,
-    sample_data,
-    single_sample
+  id,
+  selected_dataset,
+  sample_data,
+  single_sample
 ) {
-
   moduleServer(id, function(input, output, session) {
-
     output$depth_plot <- renderPlotly({
       variants <- sample_data()
 
       if (is.null(single_sample())) {
-
         p <- variants %>%
           ggplot(aes(
             x = POS,
@@ -65,11 +60,11 @@ mod_depth_by_sample_server <- function(
             )
           )) +
           geom_point(size = 1) +
-          facet_wrap(~ CHROM_GENE, ncol = 1, scale="free_x") +
+          facet_wrap(~CHROM_GENE, ncol = 1, scale = "free_x") +
           theme_bw() +
           labs(x = "Genomic position", y = "iSNV frequency", color = "Mutation type")
 
-        return(ggplotly(p, tooltip = "text", width=800, height=800))
+        return(ggplotly(p, tooltip = "text", width = 800, height = 800))
       }
 
       # ----------------------------------------------------------
@@ -97,8 +92,7 @@ mod_depth_by_sample_server <- function(
         mindepth = dataset$mindepth
       )
 
-      ggplotly(p, tooltip = "text", width=800, height=600)
+      ggplotly(p, tooltip = "text", width = 800, height = 600)
     })
   })
-
 }

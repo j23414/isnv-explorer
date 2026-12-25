@@ -4,7 +4,6 @@
 #'
 #' @export
 mod_shared_isnv_count_ui <- function(id) {
-
   mod_plot_ui(id, height = "650px")
 }
 
@@ -17,11 +16,10 @@ mod_shared_isnv_count_ui <- function(id) {
 #'
 #' @export
 mod_shared_isnv_count_server <- function(
-    id,
-    data,
-    shared_threshold = 7
+  id,
+  data,
+  shared_threshold = 7
 ) {
-
   mod_plot_server(
     id = id,
     data = data,

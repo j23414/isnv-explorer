@@ -7,15 +7,13 @@
 #' @return A depth_boxplot_plot object
 #'
 #' @examples
-#' mod_depth_by_sample_ui('depth')
+#' mod_depth_by_sample_ui("depth")
 mod_depth_boxplot_ui <- function(id) {
-
   ns <- NS(id)
 
   tagList(
     plotlyOutput(ns("depth_boxplot_plot"))
   )
-
 }
 
 #' Server for plotting iSNV and depth along the genome
@@ -32,12 +30,10 @@ mod_depth_boxplot_ui <- function(id) {
 #' @examples
 #' mod_depth_by_sample_server(...)
 mod_depth_boxplot_server <- function(
-    id,
-    selected_dataset
+  id,
+  selected_dataset
 ) {
-
   moduleServer(id, function(input, output, session) {
-
     output$depth_boxplot_plot <- renderPlotly({
       depth_window <- 100
       dataset <- selected_dataset()
@@ -47,17 +43,17 @@ mod_depth_boxplot_server <- function(
       cdata <- filtered_depth_data %>%
         unique(.) %>%
         mutate(
-          group = floor(POS/depth_window)*depth_window
+          group = floor(POS / depth_window) * depth_window
         ) %>%
         group_by(Sample, CHROM_GENE, group) %>%
         summarize(
-          average_depth = mean(Depth, na.rm=TRUE)
+          average_depth = mean(Depth, na.rm = TRUE)
         ) %>%
         ungroup(.)
 
 
       # Plot
-      p <- plot_depth_boxplot(df=cdata, mindepth = dataset$mindepth, depth_window=depth_window) +
+      p <- plot_depth_boxplot(df = cdata, mindepth = dataset$mindepth, depth_window = depth_window) +
         # Then append plotly specific annotations
         aes(text = paste0(
           "Sample: ", Sample,
@@ -65,8 +61,7 @@ mod_depth_boxplot_server <- function(
           "<br>Average Depth: ", average_depth
         ))
 
-      ggplotly(p, tooltip = "text", height=600)
+      ggplotly(p, tooltip = "text", height = 600)
     })
   })
-
 }

@@ -34,11 +34,11 @@ mod_shared_isnv_frequency_ui <- function(id) {
       shiny::checkboxInput(
         ns("show_nonsynonymous"), "Non-synonymous", TRUE
       ),
-      width=3
+      width = 3
     ),
     mainPanel(
       shiny::plotOutput(ns("plot"), height = "850px"),
-      width=8
+      width = 8
     )
   )
 }
@@ -52,27 +52,27 @@ mod_shared_isnv_frequency_ui <- function(id) {
 #'
 #' @export
 mod_shared_isnv_frequency_server <- function(
-    id,
-    data
+  id,
+  data
 ) {
   shiny::moduleServer(id, function(input, output, session) {
+    output$plot <- shiny::renderPlot(
+      {
+        df <- shiny::req(data())
 
-    output$plot <- shiny::renderPlot({
+        p <- plot_shared_isnv_frequency(
+          df = df,
+          min_samples = input$min_samples,
+          max_samples = input$max_samples,
+          min_frequency = input$min_frequency / 100,
+          max_frequency = input$max_frequency / 100,
+          show_synonymous = input$show_synonymous,
+          show_nonsynonymous = input$show_nonsynonymous
+        )
 
-      df <- shiny::req(data())
-
-      p<- plot_shared_isnv_frequency(
-        df = df,
-        min_samples = input$min_samples,
-        max_samples = input$max_samples,
-        min_frequency = input$min_frequency / 100,
-        max_frequency = input$max_frequency / 100,
-        show_synonymous = input$show_synonymous,
-        show_nonsynonymous = input$show_nonsynonymous
-      )
-
-      p
-
-    }, height = 850)
+        p
+      },
+      height = 850
+    )
   })
 }
